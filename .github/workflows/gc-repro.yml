@@ -34,6 +34,7 @@ jobs:
       - name: Without the workaround, then with it (5 runs each)
         shell: bash
         run: |
+          set +e +o pipefail
           if [ "$RUNNER_OS" = Windows ]; then run() { ./repro.com "$@"; }; else run() { sh ./repro.com "$@"; }; fi
           for mode in "" --fix; do
             fails=0
