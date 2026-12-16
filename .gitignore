@@ -1,0 +1,4 @@
+.scalino-build/
+out/
+*.com
+.DS_Store

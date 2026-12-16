@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # a small, stable video served directly (yt-dlp's generic extractor); YouTube often blocks CI runners
+  TEST_URL: https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4
+
+jobs:
+  build:
+    name: Build the single file
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install scalino
+        run: brew install lolgab/tap/scalino
+      - name: Build
+        run: ./build.sh out/yt-dlp-gui.com
+      - name: Smoke test
+        run: |
+          sh out/yt-dlp-gui.com --version
+          sh out/yt-dlp-gui.com --screenshot out/screenshot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yt-dlp-gui
+          path: |
+            out/yt-dlp-gui.com
+            out/screenshot.png
+
+  test:
+    name: Run on ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yt-dlp-gui
+      - name: Self-test (Linux, macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          chmod +x yt-dlp-gui.com
+          sh ./yt-dlp-gui.com --version
+          sh ./yt-dlp-gui.com --screenshot shot.png
+          test -s shot.png
+          mkdir -p dl
+          sh ./yt-dlp-gui.com --selftest "$TEST_URL" "$PWD/dl" --ffmpeg --deno | grep -v '^Running Downloading' | tee log.txt
+          grep -q '^Done' log.txt
+          ls -la dl
+      - name: Self-test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\yt-dlp-gui.com --version
+          .\yt-dlp-gui.com --screenshot shot.png
+          if (-not (Test-Path shot.png)) { throw "no screenshot" }
+          New-Item -ItemType Directory -Force dl | Out-Null
+          .\yt-dlp-gui.com --selftest $env:TEST_URL "$PWD\dl" --ffmpeg --deno | Where-Object { $_ -notmatch '^Running Downloading' } | Tee-Object log.txt
+          if (-not (Select-String -Path log.txt -Pattern '^Done' -Quiet)) { throw "download failed" }
+          Get-ChildItem dl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-${{ matrix.os }}
+          path: |
+            shot.png
+            log.txt
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yt-dlp-gui
+      - run: sha256sum yt-dlp-gui.com > yt-dlp-gui.com.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            yt-dlp-gui.com
+            yt-dlp-gui.com.sha256
+          generate_release_notes: true
