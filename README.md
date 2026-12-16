@@ -139,6 +139,15 @@ CI (`.github/workflows/ci.yml`) builds the single file on Linux, then runs it on
 Intel macOS. There it downloads yt-dlp, ffmpeg and Deno, downloads a video and renders a screenshot. Pushing a `v*` tag
 publishes a release.
 
+## Known issues
+
+- The x86_64 half of the executable, which runs on Windows and Intel Macs, sometimes crashes inside the Scala Native
+  runtime. CI saw it in about 1 of 15 headless self-test runs, right after a child process ended: a SIGSEGV on
+  Windows, a bus error on an Intel Mac. Linux x86_64 and all ARM64 runs have not shown it. If the window closes
+  unexpectedly, start it again; downloads that were interrupted resume. Reports with the console output help.
+- Windows has no desktop notifications yet, and cancelling a download there ends yt-dlp with `taskkill`.
+- Passwords cannot be typed hidden and are not saved. Use cookies from your browser.
+
 ## License
 
 [GPL-3.0-or-later](LICENSE). The app runs yt-dlp, ffmpeg and Deno as separate programs, under their own licenses. See

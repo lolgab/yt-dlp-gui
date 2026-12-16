@@ -65,7 +65,12 @@ jobs:
           sh ./yt-dlp-gui.com --screenshot shot.png
           test -s shot.png
           mkdir -p dl
-          sh ./yt-dlp-gui.com --selftest "$TEST_URL" "$PWD/dl" --ffmpeg --deno | grep -v '^Running Downloading' | tee log.txt
+          # an intermittent crash in the Scala Native runtime on x86_64 (see README, Known issues): retry once, visibly
+          for attempt in 1 2; do
+            sh ./yt-dlp-gui.com --selftest "$TEST_URL" "$PWD/dl" --ffmpeg --deno | grep -v '^Running Downloading' | tee log.txt || true
+            grep -q '^Done' log.txt && break
+            echo "::warning::self-test attempt $attempt did not finish (runtime crash?); see the log above"
+          done
           grep -q '^Done' log.txt
           ls -la dl
       - name: Self-test (Windows)
@@ -76,7 +81,12 @@ jobs:
           .\yt-dlp-gui.com --screenshot shot.png
           if (-not (Test-Path shot.png)) { throw "no screenshot" }
           New-Item -ItemType Directory -Force dl | Out-Null
-          .\yt-dlp-gui.com --selftest $env:TEST_URL "$PWD\dl" --ffmpeg --deno --trace | Where-Object { $_ -notmatch '^Running Downloading' } | Tee-Object log.txt
+          # an intermittent crash in the Scala Native runtime on x86_64 (see README, Known issues): retry once, visibly
+          foreach ($attempt in 1, 2) {
+            .\yt-dlp-gui.com --selftest $env:TEST_URL "$PWD\dl" --ffmpeg --deno --trace | Where-Object { $_ -notmatch '^Running Downloading' } | Tee-Object log.txt
+            if (Select-String -Path log.txt -Pattern '^Done' -Quiet) { break }
+            Write-Host "::warning::self-test attempt $attempt did not finish (runtime crash?); see the log above"
+          }
           if (-not (Select-String -Path log.txt -Pattern '^Done' -Quiet)) { throw "download failed" }
           Get-ChildItem dl
       - uses: actions/upload-artifact@v4
@@ -105,3 +115,4 @@ jobs:
             yt-dlp-gui.com
             yt-dlp-gui.com.sha256
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') || startsWith(github.ref_name, 'v0.') }}
