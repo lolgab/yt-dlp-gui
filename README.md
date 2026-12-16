@@ -135,8 +135,8 @@ Progress comes from yt-dlp's `--progress-template` and `--print` hooks, one line
 screen-scraped. On Windows, Cosmopolitan shows paths as `/c/Users/…`. The app converts them where yt-dlp reads or
 writes paths.
 
-CI (`.github/workflows/ci.yml`) builds the single file on macOS, then runs it on Linux x86_64 and ARM64, Windows and
-macOS. There it downloads yt-dlp, ffmpeg and Deno, downloads a video and renders a screenshot. Pushing a `v*` tag
+CI (`.github/workflows/ci.yml`) builds the single file on Linux, then runs it on Linux x86_64 and ARM64, Windows and
+Intel macOS. There it downloads yt-dlp, ffmpeg and Deno, downloads a video and renders a screenshot. Pushing a `v*` tag
 publishes a release.
 
 ## License

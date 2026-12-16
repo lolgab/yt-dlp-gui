@@ -17,11 +17,19 @@ env:
 jobs:
   build:
     name: Build the single file
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install scalino
-        run: brew install lolgab/tap/scalino
+        env:
+          SCALINO_VERSION: 0.0.40
+        run: |
+          mkdir -p "$RUNNER_TEMP/scalino"
+          curl -sSL --fail "https://github.com/lolgab/scalino/releases/download/v$SCALINO_VERSION/scalino-v$SCALINO_VERSION-linux-x86_64.tar.gz" \
+            | tar xz -C "$RUNNER_TEMP/scalino"
+          bin=$(dirname "$(find "$RUNNER_TEMP/scalino" -name scalino -type f | head -1)")
+          echo "$bin" >> "$GITHUB_PATH"
+          "$bin/scalino" --version
       - name: Build
         run: ./build.sh out/yt-dlp-gui.com
       - name: Smoke test
@@ -41,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest, macos-15-intel]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/download-artifact@v4
