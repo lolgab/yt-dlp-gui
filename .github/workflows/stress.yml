@@ -1,0 +1,36 @@
+name: Windows stress
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: CI run whose artifact to test
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  stress:
+    runs-on: windows-latest
+    env:
+      SCALAUI_CRASH_TRACE: 1
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yt-dlp-gui
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Repeat the self-test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl | Out-Null
+          $fails = 0
+          for ($i = 1; $i -le 15; $i++) {
+            $out = .\yt-dlp-gui.com --selftest https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4 "$PWD\dl" --ffmpeg --deno --trace 2>&1 | Out-String
+            $ok = $out -match '(?m)^Done'
+            if (-not $ok) { $fails++; Write-Host "=== run $i FAILED ==="; Write-Host $out } else { Write-Host "run $i ok" }
+            Remove-Item dl\* -Force -ErrorAction SilentlyContinue
+          }
+          Write-Host "failures: $fails of 15"
