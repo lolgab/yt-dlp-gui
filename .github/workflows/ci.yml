@@ -13,6 +13,7 @@ permissions:
 env:
   # a small, stable video served directly (yt-dlp's generic extractor); YouTube often blocks CI runners
   TEST_URL: https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4
+  SCALAUI_CRASH_TRACE: 1
 
 jobs:
   build:
@@ -75,7 +76,7 @@ jobs:
           .\yt-dlp-gui.com --screenshot shot.png
           if (-not (Test-Path shot.png)) { throw "no screenshot" }
           New-Item -ItemType Directory -Force dl | Out-Null
-          .\yt-dlp-gui.com --selftest $env:TEST_URL "$PWD\dl" --ffmpeg --deno | Where-Object { $_ -notmatch '^Running Downloading' } | Tee-Object log.txt
+          .\yt-dlp-gui.com --selftest $env:TEST_URL "$PWD\dl" --ffmpeg --deno --trace | Where-Object { $_ -notmatch '^Running Downloading' } | Tee-Object log.txt
           if (-not (Select-String -Path log.txt -Pattern '^Done' -Quiet)) { throw "download failed" }
           Get-ChildItem dl
       - uses: actions/upload-artifact@v4

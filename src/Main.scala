@@ -58,6 +58,16 @@ private def selftest(url: String, dir: String, flags: Seq[String]): Unit =
   val help = Help.parse(Sys.run(yt, Seq("--help"))._2)
   println(s"help: ${help.size} groups, ${help.map(_.opts.size).sum} options")
   val p = YtDlp.Programs(yt, ff, dn)
+  if flags.contains("--trace") then
+    println("trace: running -J")
+    val (code, out) = Sys.run(yt, Seq("-J", "--flat-playlist", "--no-warnings", "--", url))
+    println(s"trace: exit=$code chars=${out.length} lines=${out.linesIterator.size}")
+    val js = out.linesIterator.find(_.startsWith("{"))
+    println(s"trace: json line ${js.map(_.length)}")
+    val parsed = js.map(Json.parse)
+    println(s"trace: parsed ${parsed.map(_("title").str)}")
+    parsed.foreach(j => println(s"trace: info ${MediaInfo.fromJson(url, j).formats.size} formats"))
+    println("trace: fetchInfo with environment")
   YtDlp.fetchInfo(p, url, s.opts) match
     case Left(e) => println(s"info error: $e")
     case Right(i) =>
