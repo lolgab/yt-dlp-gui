@@ -7,7 +7,18 @@ import scalaui.geom.Rect
 import scalaui.gpu.HeadlessBackend
 import scalaui.ui.*
 
+/** scalaui's Windows fix for Cosmopolitan builds (scalaui_cosmo.c): lets system DLLs handle their own exceptions and
+  * gives Windows the real bounds of the stack `main` runs on. scalaui calls it before the first window; the headless
+  * modes open none, so main calls it first. Does nothing on other systems; native builds leave the call out. */
+@scala.scalanative.unsafe.extern
+private object CosmoHooks:
+  def scalaui_cosmo_filter_exceptions(): Unit = scala.scalanative.unsafe.extern
+
+@scala.scalanative.unsafe.resolvedAtLinktime
+private def isCosmo: Boolean = scala.scalanative.meta.LinktimeInfo.target.os == "cosmo"
+
 @main def main(args: String*): Unit =
+  if isCosmo then CosmoHooks.scalaui_cosmo_filter_exceptions()
   args.toList match
     case "--screenshot" :: out :: rest =>
       screenshot(out, dark = !rest.contains("--light"), page = rest.find(!_.startsWith("--")).getOrElse("download"))
