@@ -31,15 +31,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: repro }
-      - name: Diagnose the launcher
-        if: runner.os == 'macOS'
+      - run: chmod +x repro.com
         shell: bash
-        run: |
-          set +e
-          ls -l repro.com; shasum -a 256 repro.com; uname -m; command -v dd gzip; echo "TMPDIR=$TMPDIR"
-          dd if=repro.com skip=3850152 count=4180 bs=1 2>/dev/null | wc -c
-          dd if=repro.com skip=3850152 count=4180 bs=1 2>/dev/null | od -A d -t x1 | head -2
-          sh -x ./repro.com 1 2>&1 | head -40
       - name: Without the workaround, then with it (5 runs each)
         timeout-minutes: 8
         shell: bash
