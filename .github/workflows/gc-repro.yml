@@ -1,0 +1,46 @@
+name: GC trap repro
+
+on:
+  push:
+    branches: [investigate/gc-trap]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install scalino
+        run: |
+          mkdir -p "$RUNNER_TEMP/scalino"
+          curl -sSL --fail "https://github.com/lolgab/scalino/releases/download/v0.0.40/scalino-v0.0.40-linux-x86_64.tar.gz" | tar xz -C "$RUNNER_TEMP/scalino"
+          echo "$(dirname "$(find "$RUNNER_TEMP/scalino" -name scalino -type f | head -1)")" >> "$GITHUB_PATH"
+      - run: cd gc-repro && scalino package . -o ../repro.com --native-target-triple cosmo
+      - uses: actions/upload-artifact@v4
+        with: { name: repro, path: repro.com }
+
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: repro }
+      - name: Without the workaround, then with it (5 runs each)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then run() { ./repro.com "$@"; }; else run() { sh ./repro.com "$@"; }; fi
+          for mode in "" --fix; do
+            fails=0
+            for i in 1 2 3 4 5; do
+              out=$(run 8 $mode 2>&1); code=$?
+              echo "mode=${mode:-none} run=$i exit=$code $(echo "$out" | tr '\n' ' ' | cut -c1-220)"
+              [ $code -eq 0 ] || fails=$((fails+1))
+            done
+            echo "RESULT mode=${mode:-none} failures=$fails/5"
+          done
