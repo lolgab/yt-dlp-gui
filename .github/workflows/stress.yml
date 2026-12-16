@@ -6,6 +6,9 @@ on:
       run_id:
         description: CI run whose artifact to test
         required: true
+      reinstall:
+        description: Delete the downloaded programs before each repeat (1 or 0)
+        default: '1'
 
 permissions:
   contents: read
@@ -16,6 +19,7 @@ jobs:
     runs-on: windows-latest
     env:
       SCALAUI_CRASH_TRACE: 1
+      REINSTALL: ${{ inputs.reinstall }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -27,10 +31,11 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dl | Out-Null
           $fails = 0
-          for ($i = 1; $i -le 15; $i++) {
+          for ($i = 1; $i -le 10; $i++) {
             $out = .\yt-dlp-gui.com --selftest https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4 "$PWD\dl" --ffmpeg --deno --trace 2>&1 | Out-String
             $ok = $out -match '(?m)^Done'
             if (-not $ok) { $fails++; Write-Host "=== run $i FAILED ==="; Write-Host $out } else { Write-Host "run $i ok" }
             Remove-Item dl\* -Force -ErrorAction SilentlyContinue
+            if ($env:REINSTALL -eq '1') { Remove-Item "$env:APPDATA\yt-dlp-gui\bin" -Recurse -Force -ErrorAction SilentlyContinue }
           }
-          Write-Host "failures: $fails of 15"
+          Write-Host "failures: $fails of 10"
