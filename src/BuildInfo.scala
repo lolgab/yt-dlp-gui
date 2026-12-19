@@ -2,5 +2,5 @@
 package ytdlpgui
 
 object BuildInfo:
-  val version = "0.1.0"
+  val version = "0.2.0"
   val homepage = "https://github.com/lolgab/yt-dlp-gui"
