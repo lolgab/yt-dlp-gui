@@ -190,8 +190,8 @@ final class Gui extends (Ui => Unit) with DownloadView with OptionsView with His
         History.save(history)
       if s.notifications && !ui.ctx.input.windowFocused then
         job.state match
-          case JobState.Done => Sys.notify("Download finished", job.title)
-          case JobState.Failed => Sys.notify("Download failed", job.title)
+          case JobState.Done => ui.showNotification("Download finished", job.title)
+          case JobState.Failed => ui.showNotification("Download failed", job.title)
           case _ => ()
     for file <- ui.ctx.input.droppedFiles do importFile(Sys.fromNative(file.toString))
     val running = jobs.count(_.state == JobState.Running)

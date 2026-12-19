@@ -137,16 +137,6 @@ object Sys:
       else open(if f.isDirectory then path else Option(f.getParentFile).map(_.getPath).getOrElse(path))
     catch case _: Exception => ()
 
-  /** A desktop notification (macOS and Linux with notify-send; Windows has no command-line way). */
-  def notify(title: String, body: String): Unit =
-    def as(t: String) = "\"" + t.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-    background("notify") {
-      try
-        if isMac then run("/usr/bin/osascript", Seq("-e", s"display notification ${as(body)} with title ${as(title)}"))
-        else if isLinux then which("notify-send").foreach(n => run(n, Seq("-a", "yt-dlp GUI", title, body)))
-      catch case _: Exception => ()
-    }
-
   /** Runs `body` on a new daemon thread. */
   def background(name: String)(body: => Unit): Unit =
     val t = new Thread(() => body, name)

@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install scalino
         env:
-          SCALINO_VERSION: 0.0.40
+          SCALINO_VERSION: 0.0.41
         run: |
           mkdir -p "$RUNNER_TEMP/scalino"
           curl -sSL --fail "https://github.com/lolgab/scalino/releases/download/v$SCALINO_VERSION/scalino-v$SCALINO_VERSION-linux-x86_64.tar.gz" \
@@ -65,7 +65,7 @@ jobs:
           sh ./yt-dlp-gui.com --screenshot shot.png
           test -s shot.png
           mkdir -p dl
-          # an intermittent crash in the Scala Native runtime on x86_64 (see README, Known issues): retry once, visibly
+          # scalino 0.0.40 crashed here now and then (a collector bug, fixed in 0.0.41): retry once, visibly, until CI shows it gone
           for attempt in 1 2; do
             sh ./yt-dlp-gui.com --selftest "$TEST_URL" "$PWD/dl" --ffmpeg --deno | grep -v '^Running Downloading' | tee log.txt || true
             grep -q '^Done' log.txt && break
@@ -81,7 +81,7 @@ jobs:
           .\yt-dlp-gui.com --screenshot shot.png
           if (-not (Test-Path shot.png)) { throw "no screenshot" }
           New-Item -ItemType Directory -Force dl | Out-Null
-          # an intermittent crash in the Scala Native runtime on x86_64 (see README, Known issues): retry once, visibly
+          # scalino 0.0.40 crashed here now and then (a collector bug, fixed in 0.0.41): retry once, visibly, until CI shows it gone
           foreach ($attempt in 1, 2) {
             .\yt-dlp-gui.com --selftest $env:TEST_URL "$PWD\dl" --ffmpeg --deno --trace | Where-Object { $_ -notmatch '^Running Downloading' } | Tee-Object log.txt
             if (Select-String -Path log.txt -Pattern '^Done' -Quiet) { break }

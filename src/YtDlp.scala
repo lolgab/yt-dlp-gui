@@ -312,9 +312,10 @@ object YtDlp:
       "-P", Sys.toNative(s.outputDir)) ++
       environment(p, o) ++ own ++ extra ++ Sys.splitArgs(s.extraArgs) ++ Seq("--", url)
 
-  /** A command line to paste into a terminal. */
+  /** A command line to paste into a terminal, with passwords masked. */
   def commandLine(program: String, args: Seq[String]): String =
-    (program +: args).map(quote).mkString(" ")
+    val masked = args.indices.map(i => if i > 0 && Options.secretFlags(args(i - 1)) then "********" else args(i))
+    (program +: masked).map(quote).mkString(" ")
 
   private def quote(a: String): String =
     if a.nonEmpty && a.forall(c => c.isLetterOrDigit || "-_./:=,+@%".contains(c)) then a
