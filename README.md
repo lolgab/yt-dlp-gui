@@ -46,8 +46,7 @@ Programs you already installed (with Homebrew, apt, winget, scoop or pip) are fo
   extracting audio, cutting sponsors…). Stop, resume, retry, open, or show in the folder. Each item keeps its log
   and can copy its exact yt-dlp command.
 - When the window gets focus with a new link on the clipboard, the app offers to download it.
-- A desktop notification when a download ends while the window is in the background (macOS, and Linux with
-  `notify-send`).
+- A desktop notification when a download ends while the window is in the background.
 - History of finished downloads, with search, open, show in folder and download again.
 
 **Options**: every yt-dlp feature, in two layers
@@ -65,7 +64,7 @@ Programs you already installed (with Homebrew, apt, winget, scoop or pip) are fo
     downloaders.
   - **Network**: proxy, browser impersonation, IPv4/IPv6, geo bypass, user agent, headers, extractor arguments,
     YouTube's challenge solver.
-  - **Sign in**: cookies from a browser or a cookies file, user name, `.netrc`, video password, TV provider.
+  - **Sign in**: cookies from a browser or a cookies file, user name and password, `.netrc`, video password, TV provider.
   - **Files**: file name templates with presets, a temporary folder, safe file names, overwrite rules, file dates.
   - **Post-processing**: remux, re-encode, post-processor arguments, `--exec`, fixups.
 - **All yt-dlp options**: every option of the installed yt-dlp, read from `yt-dlp --help` and searchable. Tick an
@@ -94,11 +93,12 @@ programs (`bin/`) live in:
 - macOS: `~/Library/Application Support/yt-dlp-gui`
 - Linux: `$XDG_CONFIG_HOME/yt-dlp-gui`, or `~/.config/yt-dlp-gui` if that is not set
 
-Passwords are not saved; use cookies from your browser instead.
+Passwords are typed hidden and are not saved: enter them again after a restart. Cookies from your browser are more
+reliable.
 
 ## Building
 
-You need [scalino](https://github.com/lolgab/scalino) 0.0.40 or later (`brew install lolgab/tap/scalino`).
+You need [scalino](https://github.com/lolgab/scalino) 0.0.41 or later (`brew install lolgab/tap/scalino`).
 
 ```sh
 ./build.sh                     # out/yt-dlp-gui.com, for every OS and CPU
@@ -128,7 +128,7 @@ printing what the window would show. `key=value` sets options from `src/Options.
 | `src/Help.scala` | Parses `yt-dlp --help` |
 | `src/YtDlp.scala` | Running yt-dlp: info JSON, download jobs, progress parsing |
 | `src/Tools.scala` | Downloading yt-dlp, ffmpeg and Deno |
-| `src/Sys.scala` | OS detection at run time, paths, processes, notifications |
+| `src/Sys.scala` | OS detection at run time, paths, processes |
 | `src/Settings.scala`, `src/History.scala` | Storage |
 
 Progress comes from yt-dlp's `--progress-template` and `--print` hooks, one line per update, so no output is
@@ -141,12 +141,10 @@ publishes a release.
 
 ## Known issues
 
-- The x86_64 half of the executable, which runs on Windows and Intel Macs, sometimes crashes inside the Scala Native
-  runtime. CI saw it in about 1 of 15 headless self-test runs, right after a child process ended: a SIGSEGV on
-  Windows, a bus error on an Intel Mac. Linux x86_64 and all ARM64 runs have not shown it. If the window closes
-  unexpectedly, start it again; downloads that were interrupted resume. Reports with the console output help.
-- Windows has no desktop notifications yet, and cancelling a download there ends yt-dlp with `taskkill`.
-- Passwords cannot be typed hidden and are not saved. Use cookies from your browser.
+- On Apple silicon, after running yt-dlp-gui 0.1.0, a newer version can stop with "cannot load the Objective-C
+  runtime": 0.1.0 left an older loader in `$TMPDIR/.ape-1.10` (the message names it). Delete `.ape-1.10` and
+  `.ape-1.10.c` there and start the app again.
+- Cancelling a download on Windows ends yt-dlp with `taskkill`.
 
 ## License
 

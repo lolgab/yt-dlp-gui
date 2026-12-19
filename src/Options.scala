@@ -6,8 +6,9 @@ package ytdlpgui
 enum Kind:
   /** A checkbox that adds `flag` when on. */
   case Flag(flag: String)
-  /** A text field that adds `flag value` when not empty. */
-  case Text(flag: String, hint: String = "", width: Double = 260, mono: Boolean = false)
+  /** A text field that adds `flag value` when not empty. A `secret` one (a password) is shown as bullets, never saved
+    * and masked in the command lines the app shows. */
+  case Text(flag: String, hint: String = "", width: Double = 260, mono: Boolean = false, secret: Boolean = false)
   /** A combo box of (value, label) pairs; the empty value adds nothing. */
   case Choice(flag: String, choices: Seq[(String, String)])
   /** A file or folder path with a Choose… button. */
@@ -188,10 +189,15 @@ object Options:
         when = _("cookiesBrowser").nonEmpty),
       Opt("cookiesFile", "Cookies file", Kind.PathField("--cookies", false, "cookies.txt in Netscape format")),
       Opt("username", "User name", Kind.Text("--username", "", 200)),
+      Opt("password", "Password", Kind.Text("--password", "", 200, secret = true), "Not saved: asked again after a restart.",
+        when = _("username").nonEmpty),
       Opt("netrc", "Use .netrc", Kind.Flag("--netrc")),
-      Opt("videoPassword", "Video password", Kind.Text("--video-password", "", 200), "For password-protected videos (Vimeo…)."),
+      Opt("videoPassword", "Video password", Kind.Text("--video-password", "", 200, secret = true),
+        "For password-protected videos (Vimeo…). Not saved."),
       Opt("apMso", "TV provider", Kind.Text("--ap-mso", "provider id", 160)),
-      Opt("apUser", "TV provider user", Kind.Text("--ap-username", "", 200)))),
+      Opt("apUser", "TV provider user", Kind.Text("--ap-username", "", 200)),
+      Opt("apPassword", "TV provider password", Kind.Text("--ap-password", "", 200, secret = true), "Not saved.",
+        when = _("apUser").nonEmpty))),
     Section("Files", Icons.folder, "Where files go and how they are named.", Seq(
       Opt("template", "File name", Kind.Text("", Settings.DefaultTemplate, 380, true), default = Settings.DefaultTemplate),
       Opt("tempDir", "Temporary folder", Kind.PathField("", true, "same as the download folder")),
@@ -216,6 +222,10 @@ object Options:
   val all: Seq[Opt] = sections.flatMap(_.opts)
   val byKey: Map[String, Opt] = all.map(o => o.key -> o).toMap
   val defaults: Map[String, String] = all.collect { case o if o.default.nonEmpty => o.key -> o.default }.toMap
+  /** Options that hold passwords: kept in memory only. */
+  val secretKeys: Set[String] = all.collect { case Opt(k, _, Kind.Text(_, _, _, _, true), _, _, _, _) => k }.toSet
+  /** Their yt-dlp flags, whose values command lines shown to the user mask. */
+  val secretFlags: Set[String] = all.collect { case Opt(_, _, Kind.Text(f, _, _, _, true), _, _, _, _) => f }.toSet
 
   /** Flags this app passes itself; the All options list hides them. */
   val managed: Set[String] = Set("--help", "--version", "--update", "--no-update", "--update-to", "--quiet", "--no-quiet",
@@ -241,7 +251,7 @@ object Options:
       val v = o(opt.key)
       opt.kind match
         case Kind.Flag(f) if f.nonEmpty && v == "true" => out += f
-        case Kind.Text(f, _, _, _) if f.nonEmpty && v.trim.nonEmpty => out ++= Seq(f, v.trim)
+        case Kind.Text(f, _, _, _, _) if f.nonEmpty && v.trim.nonEmpty => out ++= Seq(f, v.trim)
         case Kind.Choice(f, _) if f.nonEmpty && v.nonEmpty => out ++= Seq(f, v)
         case Kind.PathField(f, _, _) if f.nonEmpty && v.nonEmpty => out ++= Seq(f, Sys.toNative(v))
         case Kind.Multi(f, _) if f.nonEmpty && v.nonEmpty => out ++= Seq(f, v)

@@ -41,14 +41,14 @@ object Settings:
       notifications = b("notify", d.notifications),
       autoUpdate = b("autoUpdate", d.autoUpdate),
       search = s("search", d.search),
-      opts = optsFrom(kv, "opt."))
+      opts = optsFrom(kv, "opt.")) // (0.1.0 saved passwords: optsFrom drops them)
 
   def save(s: Settings): Unit =
     val kv = Seq(
       "ytDlpPath" -> s.ytDlpPath, "ffmpegPath" -> s.ffmpegPath, "outputDir" -> s.outputDir,
       "maxParallel" -> s.maxParallel.toString, "extraArgs" -> s.extraArgs, "darkTheme" -> s.darkTheme.toString,
       "watchClipboard" -> s.watchClipboard.toString, "notify" -> s.notifications.toString, "autoUpdate" -> s.autoUpdate.toString,
-      "search" -> s.search) ++ s.opts.values.toSeq.sortBy(_._1).map((k, v) => s"opt.$k" -> v)
+      "search" -> s.search) ++ saved(s.opts).sortBy(_._1).map((k, v) => s"opt.$k" -> v)
     writeKv(file, kv)
 
   // ---- profiles: named sets of options ----
@@ -75,7 +75,10 @@ object Settings:
 
   def saveProfile(name: String, o: Opts): Unit =
     profilesDir.mkdirs()
-    writeKv(new File(profilesDir, safeName(name) + ".txt"), o.values.toSeq.sortBy(_._1))
+    writeKv(new File(profilesDir, safeName(name) + ".txt"), saved(o).sortBy(_._1))
+
+  /** The options that are written to disk: all but passwords. */
+  private def saved(o: Opts): Seq[(String, String)] = o.values.toSeq.filterNot((k, _) => Options.secretKeys(k))
 
   def deleteProfile(name: String): Unit = new File(profilesDir, safeName(name) + ".txt").delete()
 
@@ -84,7 +87,8 @@ object Settings:
   // ---- storage ----
 
   private def optsFrom(kv: Map[String, String], prefix: String): Opts =
-    Opts(kv.collect { case (k, v) if k.startsWith(prefix) && k.length > prefix.length => k.substring(prefix.length) -> v })
+    Opts(kv.collect { case (k, v) if k.startsWith(prefix) && k.length > prefix.length && !Options.secretKeys(k.substring(prefix.length)) =>
+      k.substring(prefix.length) -> v })
 
   def readKv(f: File): Map[String, String] =
     Sys.readFile(f).toSeq.flatMap(_.linesIterator).flatMap { line =>

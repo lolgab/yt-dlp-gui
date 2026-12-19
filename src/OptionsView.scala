@@ -95,7 +95,7 @@ trait OptionsView:
     val missingFfmpeg = o.ffmpeg && ffmpeg.isEmpty
     val flagName = o.kind match
       case Kind.Flag(f) => f
-      case Kind.Text(f, _, _, _) => f
+      case Kind.Text(f, _, _, _, _) => f
       case Kind.Choice(f, _) => f
       case Kind.PathField(f, _, _) => f
       case Kind.Multi(f, _) => f
@@ -115,8 +115,8 @@ trait OptionsView:
           if missingFfmpeg then h.icon(Icons.warning, 12, h.style.warning)
           if o.help.nonEmpty then h.caption(o.help.takeWhile(_ != '.'))
         })
-      case Kind.Text(_, hint, width, mono) =>
-        g.row(label, cell => withTip(cell.textEdit(opt(o.key), width, mono, hint), cell))
+      case Kind.Text(_, hint, width, mono, secret) =>
+        g.row(label, cell => withTip(if secret then cell.passwordEdit(opt(o.key), width, hint) else cell.textEdit(opt(o.key), width, mono, hint), cell))
       case Kind.Choice(_, choices) =>
         g.row(label, cell =>
           val v = opt(o.key)
